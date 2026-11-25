@@ -151,7 +151,7 @@ export function EvaluatorLibraryBrowse({
             <div className="rounded-lg border border-border px-4 py-6 text-center">
               <p role="status" className="text-sm text-muted-foreground">
                 {query
-                  ? "No presets match your search in this view."
+                  ? "No presets match your search."
                   : "Choose a method above to create an evaluator."}
               </p>
               {query ? (

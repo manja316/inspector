@@ -182,7 +182,7 @@ function AssertionsEditor({
         value={checks}
         onChange={setChecks}
         title=""
-        emptyStateText="Choose an assertion type to configure your first check."
+        emptyStateText="Choose an assertion type."
         allowedKinds={kinds}
         noun="assertion"
         onDraftValidityChange={setInvalidDraft}
