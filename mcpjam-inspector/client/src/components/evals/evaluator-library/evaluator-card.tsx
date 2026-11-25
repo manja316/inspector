@@ -122,7 +122,8 @@ export function EvaluatorCard({
             disabled={Boolean(addDisabledReason)}
             aria-label={`Add ${name} to suite`}
             className={cn(
-              "relative z-10 h-7 shrink-0",
+              // Keep a disabled Add above the stretched details button.
+              "relative z-10 h-7 shrink-0 disabled:pointer-events-auto",
               !compact && "opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 group-focus-within:opacity-100",
             )}
           >
