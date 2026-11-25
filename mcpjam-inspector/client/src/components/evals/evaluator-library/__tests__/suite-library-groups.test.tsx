@@ -109,6 +109,26 @@ describe("library groups in the suite table", () => {
 });
 
 describe("library catalog edits", () => {
+  it("preserves paused rubric checks when adding an authored decision question", () => {
+    const onJudgeConfigChange = vi.fn();
+    const question = {
+      id: "has-citation",
+      kind: "yesno",
+      label: "Has citation",
+      instructions: "Did the answer cite a tool result?",
+      pass: { answer: "yes" },
+    } as const;
+    const existing = { ...question, id: "existing" };
+    librarySuiteEdits(
+      { kind: "suite", predicates: [], onPredicatesChange: vi.fn() },
+      { rubricChecks: { enabled: false, questions: [existing] } },
+      onJudgeConfigChange,
+    )?.add({ checks: [], questions: [question], judges: [] });
+    expect(onJudgeConfigChange).toHaveBeenCalledWith({
+      rubricChecks: { enabled: false, questions: [existing, question] },
+    });
+  });
+
   it("clusters rows by evaluator in first-appearance order", () => {
     const { loose, clusters } = clusterByEvaluator(tagged, (p) => p);
     expect(loose).toEqual([{ type: "noToolErrors" }]);

@@ -53,7 +53,7 @@ function withLibraryLists(
   let next = judgeConfig;
   if (edits.questions) {
     next = withRubricChecks(next, {
-      enabled: true,
+      enabled: next?.rubricChecks?.enabled ?? true,
       questions: edits
         .questions(next?.rubricChecks?.questions ?? [])
         .slice(0, MAX_RUBRIC_CHECK_QUESTIONS),
