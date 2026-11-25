@@ -85,14 +85,13 @@ describe("library groups in the suite table", () => {
     expect(authored && within(authored).getByRole("checkbox")).toBeChecked();
   });
 
-  it("hides the library on a deployment that cannot save any of it", () => {
-    // No capabilities means a deployment that predates the kind list, which
-    // accepts only the legacy kinds. Every library evaluator needs a newer
-    // kind, so there is nothing to offer.
+  it("offers assertion authoring where the backend predates the presets", () => {
     renderTable([]);
-    expect(
-      screen.queryByRole("button", { name: "From library" }),
-    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "From library" }));
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByRole("button", { name: "Assertions" })).toBeEnabled();
+    expect(dialog.getByRole("button", { name: "Judge prompt" })).toBeDisabled();
+    expect(dialog.queryByRole("button", { name: "Calling tools" })).not.toBeInTheDocument();
   });
 
   it("shows no groups or library button with the flag off", () => {

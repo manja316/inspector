@@ -8,12 +8,17 @@ import {
   DialogTrigger,
 } from "@mcpjam/design-system/dialog";
 import { ArrowLeft, Library } from "lucide-react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { formatCriterion } from "@/shared/predicate-kinds";
-import { EvaluatorCard } from "./evaluator-card";
-import { useEvaluatorLibraryEnabled } from "./evaluator-library-flag";
 import {
-  builtFrom,
+  EvaluatorLibraryBrowse,
+  type LibraryFilters,
+  type MethodAvailability,
+} from "./evaluator-library-browse";
+import type { EvaluatorMethod } from "./evaluator-library-types";
+import { useEvaluatorLibraryEnabled } from "./evaluator-library-flag";
+import { EVALUATOR_METHODS } from "./evaluator-methods";
+import {
   isAuthorable,
   isInSuite,
   LIBRARY_EVALUATORS,
@@ -26,40 +31,75 @@ import {
   type LibrarySupport,
 } from "./library-catalog";
 
+type LibraryAuthoring = {
+  methods: MethodAvailability;
+  render: (method: EvaluatorMethod, onBack: () => void) => ReactNode;
+};
+
+type LibraryProps = {
+  suite: LibrarySuiteParts;
+  support: LibrarySupport;
+  onAdd: (addition: LibraryAddition) => void;
+  authoring?: LibraryAuthoring;
+};
+
+type LibraryView =
+  | { type: "preset"; id: string }
+  | { type: "method"; method: EvaluatorMethod };
+
+const DEFAULT_FILTERS: LibraryFilters = { category: "all", search: "" };
+
 /**
  * Opens the evaluator library from suite settings. Adding an evaluator hands
  * what the suite does not have yet to `onAdd`, which saves it like "Add
  * assertion" does. Renders nothing unless the evaluator-library flag is on
- * and this deployment can save at least one library evaluator.
+ * and this deployment can add a preset or author an evaluator.
  */
-export function EvaluatorLibraryButton({
-  suite,
-  support,
-  onAdd,
-}: {
-  suite: LibrarySuiteParts;
-  support: LibrarySupport;
-  onAdd: (addition: LibraryAddition) => void;
-}) {
+export function EvaluatorLibraryButton(props: LibraryProps) {
   const enabled = useEvaluatorLibraryEnabled();
-  const anyAuthorable = LIBRARY_EVALUATORS.some((e) => isAuthorable(e, support));
+  const anyAuthorable =
+    LIBRARY_EVALUATORS.some((e) => isAuthorable(e, props.support)) ||
+    Object.values(props.authoring?.methods ?? {}).some((reason) => !reason);
   if (!enabled || !anyAuthorable) return null;
-  return <EvaluatorLibraryDialog suite={suite} support={support} onAdd={onAdd} />;
+  return <EvaluatorLibraryDialog {...props} />;
 }
 
 export function EvaluatorLibraryDialog({
   suite,
   support,
   onAdd,
-}: {
-  suite: LibrarySuiteParts;
-  support: LibrarySupport;
-  onAdd: (addition: LibraryAddition) => void;
-}) {
+  authoring,
+}: LibraryProps) {
   const [open, setOpen] = useState(false);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  const [view, setView] = useState<LibraryView | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
   const available = LIBRARY_EVALUATORS.filter((e) => isAuthorable(e, support));
-  const selected = available.find((e) => e.id === selectedId);
+  const selected =
+    view?.type === "preset"
+      ? available.find((e) => e.id === view.id)
+      : undefined;
+  const method =
+    view?.type === "method"
+      ? EVALUATOR_METHODS.find((item) => item.value === view.method)
+      : undefined;
+  const browsing = !selected && !method;
+  const goBack = () => setView(null);
+  const show = (next: LibraryView) => {
+    const focused = document.activeElement;
+    returnFocus.current = focused instanceof HTMLElement ? focused : null;
+    setView(next);
+  };
+  useLayoutEffect(() => {
+    if (!open) return;
+    if (browsing) {
+      returnFocus.current?.focus({ preventScroll: true });
+      returnFocus.current = null;
+    } else {
+      headingRef.current?.focus();
+    }
+  }, [browsing, open]);
   const add = (evaluator: LibraryEvaluator) =>
     onAdd(missingParts(evaluator, suite));
   return (
@@ -67,7 +107,11 @@ export function EvaluatorLibraryDialog({
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (!next) setSelectedId(null);
+        if (next) {
+          setView(null);
+          setFilters(DEFAULT_FILTERS);
+          returnFocus.current = null;
+        }
       }}
     >
       <DialogTrigger asChild>
@@ -76,39 +120,50 @@ export function EvaluatorLibraryDialog({
           From library
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
-        <DialogHeader>
-          <DialogTitle>
-            {selected ? selected.name : "Evaluator library"}
+      <DialogContent className="h-[min(48rem,calc(100dvh-2rem))] grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0 sm:max-w-[58rem]">
+        <DialogHeader className="gap-1 border-b border-border px-4 py-4 pr-12 text-left sm:px-5 sm:pr-12">
+          <DialogTitle ref={headingRef} tabIndex={-1} className="outline-none">
+            {selected?.name ?? method?.title ?? "Evaluator library"}
           </DialogTitle>
           <DialogDescription>
-            {selected
-              ? selected.question
-              : "Each evaluator adds assertions, questions or judges to this suite. You can change or remove them afterwards."}
+            {selected?.question ??
+              method?.description ??
+              "Choose what to check on each iteration."}
           </DialogDescription>
         </DialogHeader>
-        {selected ? (
-          <EvaluatorDetail
-            evaluator={selected}
-            inSuite={isInSuite(selected, suite)}
-            onBack={() => setSelectedId(null)}
-            onAdd={() => add(selected)}
+        <div className={browsing ? "grid min-h-0" : "hidden"}>
+          <EvaluatorLibraryBrowse
+            evaluators={available}
+            suite={suite}
+            filters={filters}
+            onFiltersChange={setFilters}
+            methods={authoring?.methods}
+            onMethod={(method) => show({ type: "method", method })}
+            onOpen={(id) => show({ type: "preset", id })}
+            onAdd={add}
           />
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {available.map((evaluator) => (
-              <EvaluatorCard
-                key={evaluator.id}
-                name={evaluator.name}
-                question={evaluator.question}
-                icon={evaluator.icon}
-                tone={evaluator.tone}
-                builtFrom={builtFrom(evaluator)}
-                inSuite={isInSuite(evaluator, suite)}
-                onOpen={() => setSelectedId(evaluator.id)}
-                onAdd={() => add(evaluator)}
+        </div>
+        {browsing ? null : (
+          <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
+            <Button type="button" size="sm" variant="ghost" onClick={goBack}>
+              <ArrowLeft aria-hidden />
+              Back to library
+            </Button>
+            {selected ? (
+              <EvaluatorDetail
+                evaluator={selected}
+                inSuite={isInSuite(selected, suite)}
+                onAdd={() => add(selected)}
               />
-            ))}
+            ) : method && authoring ? (
+              authoring.methods[method.value] ? (
+                <p role="status" className="text-sm text-muted-foreground">
+                  {authoring.methods[method.value]}
+                </p>
+              ) : (
+                authoring.render(method.value, goBack)
+              )
+            ) : null}
           </div>
         )}
       </DialogContent>
@@ -119,12 +174,10 @@ export function EvaluatorLibraryDialog({
 function EvaluatorDetail({
   evaluator,
   inSuite,
-  onBack,
   onAdd,
 }: {
   evaluator: LibraryEvaluator;
   inSuite: boolean;
-  onBack: () => void;
   onAdd: () => void;
 }) {
   return (
@@ -178,11 +231,7 @@ function EvaluatorDetail({
           </li>
         ))}
       </ul>
-      <div className="flex justify-between gap-2">
-        <Button type="button" variant="ghost" onClick={onBack}>
-          <ArrowLeft aria-hidden />
-          All evaluators
-        </Button>
+      <div className="flex justify-end">
         <Button type="button" onClick={onAdd} disabled={inSuite}>
           {inSuite ? "In this suite" : "Add to suite"}
         </Button>

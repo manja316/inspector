@@ -1,0 +1,45 @@
+import {
+  Code2,
+  ListChecks,
+  ListTodo,
+  Scale,
+  type LucideIcon,
+} from "lucide-react";
+import type { EvaluatorMethod } from "./evaluator-library-types";
+
+export const EVALUATOR_METHODS = [
+  {
+    value: "assertions",
+    title: "Assertions",
+    description: "Combine built-in checks.",
+    icon: ListChecks,
+    tone: "bg-info/10 text-info",
+  },
+  {
+    value: "decision",
+    title: "Decision questions",
+    description: "Ask yes/no, choice, or score questions.",
+    icon: ListTodo,
+    tone: "bg-success/10 text-success",
+  },
+  {
+    value: "judge",
+    title: "Judge prompt",
+    description: "Grade an iteration with a prompt.",
+    icon: Scale,
+    tone: "bg-primary/10 text-primary",
+  },
+  {
+    value: "code",
+    title: "Code evaluator",
+    description: "Grade an iteration with TypeScript.",
+    icon: Code2,
+    tone: "bg-info/10 text-info",
+  },
+] as const satisfies readonly {
+  value: EvaluatorMethod;
+  title: string;
+  description: string;
+  icon: LucideIcon;
+  tone: string;
+}[];

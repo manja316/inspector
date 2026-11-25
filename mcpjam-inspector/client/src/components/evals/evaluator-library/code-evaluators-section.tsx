@@ -12,21 +12,12 @@ import {
   CODE_EVALUATOR_STARTERS,
   MAX_CODE_EVALUATOR_SOURCE_CHARS,
   MAX_CODE_EVALUATORS,
+  blankCodeEvaluator,
   codeEvaluatorIdFor,
   codeEvaluatorProblem,
   type CodeEvaluator,
 } from "./code-evaluators-model";
 import { useEvaluatorLibraryEnabled } from "./evaluator-library-flag";
-
-const BLANK_SOURCE = `type Run = {
-  finalAssistantMessage?: string;
-  toolCalls: Array<{ toolName: string; arguments: Record<string, unknown> }>;
-};
-
-export function evaluate(run: Run) {
-  return { pass: true, reason: "Describe what you checked." };
-}
-`;
 
 /**
  * Code evaluators in suite settings: TypeScript that grades every trial in a
@@ -96,14 +87,7 @@ export function CodeEvaluatorsSection({
               variant="outline"
               disabled={atMax}
               title={atMax ? `A suite can have ${MAX_CODE_EVALUATORS} code evaluators.` : undefined}
-              onClick={() =>
-                start({
-                  id: codeEvaluatorIdFor("code", taken),
-                  label: "",
-                  source: BLANK_SOURCE,
-                  role: "advisory",
-                })
-              }
+              onClick={() => start(blankCodeEvaluator(value))}
             >
               <Plus aria-hidden />
               Write code
@@ -164,7 +148,7 @@ export function CodeEvaluatorsSection({
   );
 }
 
-function CodeEditor({
+export function CodeEditor({
   suiteId,
   evaluator,
   others,

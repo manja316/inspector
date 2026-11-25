@@ -32,6 +32,23 @@ function open(onAdd = vi.fn(), predicates = []) {
 }
 
 describe("EvaluatorLibraryButton", () => {
+  it("filters within a category and retains it after inspecting a preset", () => {
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Final answer" }));
+    expect(screen.getByRole("button", { name: "Final answer" })).toHaveAttribute("aria-current", "true");
+    expect(screen.queryByRole("button", { name: "No Wasted Calls" })).not.toBeInTheDocument();
+    const search = screen.getByRole("searchbox", { name: "Search presets" });
+    fireEvent.change(search, { target: { value: "  expected outcome  " } });
+    fireEvent.click(screen.getByRole("button", { name: "Meets the Expected Outcome" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to library" }));
+    expect(search).toHaveValue("  expected outcome  ");
+    expect(screen.getByRole("button", { name: "Meets the Expected Outcome" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Answers the Question" })).not.toBeInTheDocument();
+    fireEvent.change(search, { target: { value: "nothing matches this" } });
+    expect(screen.getByRole("status")).toHaveTextContent("No presets match");
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(screen.getByRole("button", { name: "Answers the Question" })).toBeVisible();
+  });
   it("renders nothing while the flag is off or loading", () => {
     flag.on = undefined;
     renderWithProviders(
@@ -82,7 +99,7 @@ describe("EvaluatorLibraryButton", () => {
       questions: [],
       judges: [],
     });
-    fireEvent.click(screen.getByRole("button", { name: "All evaluators" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to library" }));
     expect(screen.getByText("Evaluator library")).toBeInTheDocument();
   });
 

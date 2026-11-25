@@ -14,6 +14,23 @@ export type CodeEvaluator = {
 
 export const MAX_CODE_EVALUATORS = 5;
 export const MAX_CODE_EVALUATOR_SOURCE_CHARS = 20_000;
+
+export function blankCodeEvaluator(others: readonly CodeEvaluator[]): CodeEvaluator {
+  return {
+    id: codeEvaluatorIdFor("code", others.map((evaluator) => evaluator.id)),
+    label: "",
+    source: `type Run = {
+  finalAssistantMessage?: string;
+  toolCalls: Array<{ toolName: string; arguments: Record<string, unknown> }>;
+};
+
+export function evaluate(run: Run) {
+  return { pass: true, reason: "Describe what you checked." };
+}
+`,
+    role: "advisory",
+  };
+}
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
 /** Mirrors the backend's write-time checks, so a save is not refused later. */

@@ -37,7 +37,6 @@ import { Input } from "@mcpjam/design-system/input";
 import type { ModelDefinition } from "@/shared/types";
 import {
   hasRubricChecksCapability,
-  hasCustomJudgesCapability,
   hasYesNoRubricQuestionsCapability,
   type SuiteCapabilities,
 } from "@/hooks/use-suite-capabilities";
@@ -45,10 +44,14 @@ import { DEFAULT_JUDGE_THRESHOLD } from "@/components/shared/session-quality/jud
 import { ValidatorsSection } from "./validators-section";
 import { CheckRow, blankPredicate } from "./checks-section";
 import { SuiteScorerLibraryMenu } from "./suite-scorer-library-menu";
-import { EvaluatorLibraryButton } from "./evaluator-library/evaluator-library-dialog";
+import {
+  SuiteEvaluatorLibrary,
+  type CodeEvaluatorAuthoring,
+} from "./evaluator-library/suite-evaluator-library";
 import { EvaluatorStageRows } from "./evaluator-library/evaluator-stage-rows";
 import { ScorerRowBadges } from "./evaluator-library/scorer-row-badges";
 import { CustomJudgesSection } from "./evaluator-library/custom-judges-section";
+import { DecisionQuestionsSection } from "./evaluator-library/decision-questions-section";
 import {
   libraryModelRows,
   librarySuiteEdits,
@@ -119,6 +122,7 @@ export function SuiteScorerTable({
   headerContent,
   headerDescription,
   headerActions,
+  codeAuthoring,
 }: {
   scope: ScorerTableScope;
   matchOptions?: EvalMatchOptions;
@@ -152,6 +156,7 @@ export function SuiteScorerTable({
   headerContent?: React.ReactNode;
   headerDescription?: React.ReactNode;
   headerActions?: React.ReactNode;
+  codeAuthoring?: CodeEvaluatorAuthoring;
 }) {
   const suitePredicates =
     scope.kind === "suite" ? scope.predicates : scope.suitePredicates;
@@ -417,17 +422,13 @@ export function SuiteScorerTable({
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
             {headerActions}
             {library && scope.kind === "suite" ? (
-              <EvaluatorLibraryButton
-                suite={{
-                  predicates: scope.predicates,
-                  questions: judgeConfig?.rubricChecks?.questions,
-                  judges: judgeConfig?.customJudges?.judges,
-                }}
-                support={{
-                  authorableKinds,
-                  canAskYesNo: hasYesNoRubricQuestionsCapability(capabilities),
-                  canJudge: hasCustomJudgesCapability(capabilities),
-                }}
+              <SuiteEvaluatorLibrary
+                predicates={scope.predicates}
+                authorableKinds={authorableKinds}
+                judgeConfig={judgeConfig}
+                canEditJudgeConfig={Boolean(onJudgeConfigChange)}
+                code={codeAuthoring}
+                capabilities={capabilities}
                 onAdd={library.add}
               />
             ) : null}
@@ -561,6 +562,15 @@ export function SuiteScorerTable({
                     )}
                   />
                 )}
+                {library &&
+                group.stage === "userValue" &&
+                onJudgeConfigChange &&
+                hasYesNoRubricQuestionsCapability(capabilities) ? (
+                  <DecisionQuestionsSection
+                    judgeConfig={judgeConfig}
+                    onChange={onJudgeConfigChange}
+                  />
+                ) : null}
                 {library && group.stage === "userValue" ? (
                   <CustomJudgesSection
                     judgeConfig={judgeConfig}

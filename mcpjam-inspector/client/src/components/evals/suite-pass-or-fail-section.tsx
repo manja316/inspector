@@ -121,6 +121,11 @@ export function SuitePassOrFailSection({
       judgeHint={JUDGE_HINT}
       groundednessEvidence={groundednessEvidence}
       judgeRubric={judgeRubric}
+      codeAuthoring={
+        onCodeEvaluatorsChange
+          ? { value: codeEvaluators, onChange: onCodeEvaluatorsChange }
+          : undefined
+      }
     />
     <CodeEvaluatorsSection
       value={codeEvaluators}

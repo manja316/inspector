@@ -1,48 +1,11 @@
-import { Check, Code2, ListChecks, ListTodo, Scale } from "lucide-react";
+import { Check } from "lucide-react";
 import { useRef, type KeyboardEvent } from "react";
 import { cn } from "@/lib/utils";
 import type { EvaluatorMethod } from "./evaluator-library-types";
+import { EVALUATOR_METHODS } from "./evaluator-methods";
 
-/** Cheapest first, so the order nudges authors toward code checks. */
-const METHODS = [
-  {
-    value: "assertions",
-    title: "Assertions",
-    description: "Combine built-in checks. Same result every time, no model.",
-    icon: ListChecks,
-    tone: "bg-info/10 text-info",
-  },
-  {
-    value: "judge",
-    title: "Judge prompt",
-    description:
-      "Write your own grading prompt. A model reads the iteration and grades it.",
-    icon: Scale,
-    tone: "bg-primary/10 text-primary",
-  },
-  {
-    value: "decision",
-    title: "Decision questions",
-    description:
-      "Ask typed questions a small classifier answers. Cheaper and steadier than a judge.",
-    icon: ListTodo,
-    tone: "bg-success/10 text-success",
-  },
-  {
-    value: "code",
-    title: "Code",
-    description:
-      "Write a TypeScript evaluator. It gets the full iteration record and returns a score.",
-    icon: Code2,
-    tone: "bg-info/10 text-info",
-  },
-] as const satisfies readonly {
-  value: EvaluatorMethod;
-  title: string;
-  description: string;
-  icon: typeof Check;
-  tone: string;
-}[];
+const [assertions, decision, judge, code] = EVALUATOR_METHODS;
+const METHODS = [assertions, judge, decision, code];
 
 export type EvaluatorTypePickerProps = {
   value: EvaluatorMethod | null;
