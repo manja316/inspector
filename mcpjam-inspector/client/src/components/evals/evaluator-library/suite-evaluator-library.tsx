@@ -94,6 +94,7 @@ export function SuiteEvaluatorLibrary({
       suite={{ predicates, questions, judges }}
       support={{ authorableKinds, canAskYesNo, canJudge }}
       onAdd={onAdd}
+      judgeLimit={judgeLimit}
       authoring={{
         methods,
         render: (method, onBack) => {

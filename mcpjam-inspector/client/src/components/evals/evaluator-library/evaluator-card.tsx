@@ -51,6 +51,7 @@ export type EvaluatorCardProps = {
   onOpen: () => void;
   /** Omit to hide the Add action, e.g. when the suite is read-only. */
   onAdd?: () => void;
+  addDisabledReason?: string;
 };
 
 /**
@@ -73,6 +74,7 @@ export function EvaluatorCard({
   compact = false,
   onOpen,
   onAdd,
+  addDisabledReason,
 }: EvaluatorCardProps) {
   return (
     <article
@@ -117,6 +119,7 @@ export function EvaluatorCard({
             size="sm"
             variant="outline"
             onClick={onAdd}
+            disabled={Boolean(addDisabledReason)}
             aria-label={`Add ${name} to suite`}
             className={cn(
               "relative z-10 h-7 shrink-0",
@@ -128,6 +131,9 @@ export function EvaluatorCard({
           </Button>
         ) : null}
       </div>
+      {addDisabledReason && !inSuite ? (
+        <p className="text-xs text-muted-foreground">{addDisabledReason}</p>
+      ) : null}
       <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-border pt-2.5 text-xs text-muted-foreground">
         {builtFrom.map((part) => {
           const PartIcon = PART_ICON[part.kind];

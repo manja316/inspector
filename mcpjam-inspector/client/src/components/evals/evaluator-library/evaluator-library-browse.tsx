@@ -43,6 +43,7 @@ export function EvaluatorLibraryBrowse({
   onMethod,
   onOpen,
   onAdd,
+  getAddDisabledReason,
 }: {
   evaluators: LibraryEvaluator[];
   suite: LibrarySuiteParts;
@@ -52,6 +53,7 @@ export function EvaluatorLibraryBrowse({
   onMethod: (method: EvaluatorMethod) => void;
   onOpen: (id: string) => void;
   onAdd: (evaluator: LibraryEvaluator) => void;
+  getAddDisabledReason: (evaluator: LibraryEvaluator) => string | undefined;
 }) {
   const searchId = useId();
   const { category, search } = filters;
@@ -190,6 +192,7 @@ export function EvaluatorLibraryBrowse({
                       inSuite={isInSuite(evaluator, suite)}
                       onOpen={() => onOpen(evaluator.id)}
                       onAdd={() => onAdd(evaluator)}
+                      addDisabledReason={getAddDisabledReason(evaluator)}
                       compact
                     />
                   ))}

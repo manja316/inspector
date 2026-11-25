@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, renderWithProviders, screen } from "@/test";
+import { fireEvent, renderWithProviders, screen, within } from "@/test";
 import { EvaluatorLibraryButton } from "../evaluator-library-dialog";
 import { predicateSchema } from "@mcpjam/sdk/predicates";
 import {
@@ -12,6 +12,8 @@ import {
   withEvaluatorUpdated,
 } from "../library-catalog";
 import { judgeProblem } from "../custom-judges-model";
+import { MAX_RUBRIC_CHECK_QUESTIONS } from "@/components/shared/session-quality/judge-config";
+import { blankRubricCheckQuestion } from "../../rubric-checks-model";
 
 const flag = vi.hoisted(() => ({ on: true as boolean | undefined }));
 vi.mock("posthog-js/react", () => ({
@@ -32,6 +34,43 @@ function open(onAdd = vi.fn(), predicates = []) {
 }
 
 describe("EvaluatorLibraryButton", () => {
+  it("disables adding decision presets at capacity from the card and details", () => {
+    const onAdd = vi.fn();
+    const questions = Array.from(
+      { length: MAX_RUBRIC_CHECK_QUESTIONS },
+      (_, i) => ({
+        ...blankRubricCheckQuestion("yesno", []),
+        id: `existing-${i}`,
+      }),
+    );
+    renderWithProviders(
+      <EvaluatorLibraryButton
+        suite={{ predicates: [], questions }}
+        support={{ canAskYesNo: true }}
+        onAdd={onAdd}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "From library" }));
+    const add = screen.getByRole("button", {
+      name: "Add Answer Grounded in Results to suite",
+    });
+    expect(add).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Add No Wasted Calls to suite" }),
+    ).toBeEnabled();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Answer Grounded in Results" }),
+    );
+    const addFromDetails = screen.getByRole("button", { name: "Add to suite" });
+    expect(addFromDetails).toBeDisabled();
+    expect(
+      within(addFromDetails.parentElement!).getByText(
+        "Remove a decision question to add this preset.",
+      ),
+    ).toBeVisible();
+    expect(onAdd).not.toHaveBeenCalled();
+  });
+
   it("filters within a category and retains it after inspecting a preset", () => {
     open();
     fireEvent.click(screen.getByRole("button", { name: "Final answer" }));

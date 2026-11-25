@@ -11,6 +11,10 @@ import { ArrowLeft, Library } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { formatCriterion } from "@/shared/predicate-kinds";
 import {
+  MAX_CUSTOM_JUDGES,
+  MAX_RUBRIC_CHECK_QUESTIONS,
+} from "@/components/shared/session-quality/judge-config";
+import {
   EvaluatorLibraryBrowse,
   type LibraryFilters,
   type MethodAvailability,
@@ -41,6 +45,7 @@ type LibraryProps = {
   support: LibrarySupport;
   onAdd: (addition: LibraryAddition) => void;
   authoring?: LibraryAuthoring;
+  judgeLimit?: number;
 };
 
 type LibraryView =
@@ -69,6 +74,7 @@ export function EvaluatorLibraryDialog({
   support,
   onAdd,
   authoring,
+  judgeLimit = MAX_CUSTOM_JUDGES,
 }: LibraryProps) {
   const [open, setOpen] = useState(false);
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
@@ -100,8 +106,27 @@ export function EvaluatorLibraryDialog({
       headingRef.current?.focus();
     }
   }, [browsing, open]);
-  const add = (evaluator: LibraryEvaluator) =>
-    onAdd(missingParts(evaluator, suite));
+  const addDisabledReason = (addition: LibraryAddition) => {
+    if (
+      addition.questions.length &&
+      (suite.questions?.length ?? 0) + addition.questions.length >
+        MAX_RUBRIC_CHECK_QUESTIONS
+    ) {
+      return "Remove a decision question to add this preset.";
+    }
+    if (
+      addition.judges.length &&
+      (suite.judges?.length ?? 0) + addition.judges.length > judgeLimit
+    ) {
+      return "Remove a custom judge to add this preset.";
+    }
+  };
+  const getAddDisabledReason = (evaluator: LibraryEvaluator) =>
+    addDisabledReason(missingParts(evaluator, suite));
+  const add = (evaluator: LibraryEvaluator) => {
+    const addition = missingParts(evaluator, suite);
+    if (!addDisabledReason(addition)) onAdd(addition);
+  };
   return (
     <Dialog
       open={open}
@@ -141,6 +166,7 @@ export function EvaluatorLibraryDialog({
             onMethod={(method) => show({ type: "method", method })}
             onOpen={(id) => show({ type: "preset", id })}
             onAdd={add}
+            getAddDisabledReason={getAddDisabledReason}
           />
         </div>
         {browsing ? null : (
@@ -154,6 +180,7 @@ export function EvaluatorLibraryDialog({
                 evaluator={selected}
                 inSuite={isInSuite(selected, suite)}
                 onAdd={() => add(selected)}
+                addDisabledReason={getAddDisabledReason(selected)}
               />
             ) : method && authoring ? (
               authoring.methods[method.value] ? (
@@ -175,10 +202,12 @@ function EvaluatorDetail({
   evaluator,
   inSuite,
   onAdd,
+  addDisabledReason,
 }: {
   evaluator: LibraryEvaluator;
   inSuite: boolean;
   onAdd: () => void;
+  addDisabledReason?: string;
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -231,8 +260,15 @@ function EvaluatorDetail({
           </li>
         ))}
       </ul>
-      <div className="flex justify-end">
-        <Button type="button" onClick={onAdd} disabled={inSuite}>
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        {addDisabledReason && !inSuite ? (
+          <p className="text-sm text-muted-foreground">{addDisabledReason}</p>
+        ) : null}
+        <Button
+          type="button"
+          onClick={onAdd}
+          disabled={inSuite || Boolean(addDisabledReason)}
+        >
           {inSuite ? "In this suite" : "Add to suite"}
         </Button>
       </div>
