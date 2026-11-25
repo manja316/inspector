@@ -1,18 +1,23 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, renderWithProviders, screen, within } from "@/test";
 import type { SuiteCapabilities } from "@/hooks/use-suite-capabilities";
 import { MAX_RUBRIC_CHECK_QUESTIONS } from "@/components/shared/session-quality/judge-config";
 import { SuiteEvaluatorLibrary } from "../suite-evaluator-library";
 import { SuiteScorerTable } from "../../suite-scorer-table";
+import type { EvalJudgeConfig } from "../../types";
 
 vi.mock("@/components/chat-v2/chat-input/model/provider-logo", () => ({
   ProviderLogo: () => <span aria-hidden="true" />,
 }));
-import type { EvalJudgeConfig } from "../../types";
 
+const flag = vi.hoisted(() => ({ on: true }));
 vi.mock("posthog-js/react", () => ({
-  useFeatureFlagEnabled: (name: string) => name === "evaluator-library",
+  useFeatureFlagEnabled: (name: string) =>
+    name === "evaluator-library" && flag.on,
 }));
+afterEach(() => {
+  flag.on = true;
+});
 
 const agreement = { reviews: 0, agreements: 0, rate: null, kappa: null };
 const gate = { enabled: false };
@@ -95,6 +100,36 @@ function click(name: string | RegExp) {
 }
 
 describe("starting an evaluator from scratch", () => {
+  it("keeps authored question controls behind the library flag", () => {
+    flag.on = false;
+    renderWithProviders(
+      <SuiteScorerTable
+        scope={{ kind: "suite", predicates: [], onPredicatesChange: vi.fn() }}
+        judgeConfig={{
+          rubricChecks: {
+            questions: [
+              {
+                id: "citation",
+                kind: "yesno",
+                label: "Citation requested",
+                instructions: "Did the answer give a citation?",
+                pass: { answer: "yes" },
+              },
+            ],
+          },
+        }}
+        onJudgeConfigChange={vi.fn()}
+        onAddProvider={null}
+        capabilities={capabilities}
+        passOrFailHint=""
+        judgeHint=""
+      />,
+    );
+    expect(
+      screen.queryByRole("region", { name: "Decision questions" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("shows saved authored questions and edits them without changing library questions", () => {
     const onJudgeConfigChange = vi.fn();
     const authored = {

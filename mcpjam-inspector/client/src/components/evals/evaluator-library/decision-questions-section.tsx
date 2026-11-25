@@ -10,6 +10,7 @@ import {
 } from "../rubric-checks-model";
 import { QuestionEditor } from "../rubric-checks-judge-card";
 import type { EvalJudgeConfig } from "../types";
+import { useEvaluatorLibraryEnabled } from "./evaluator-library-flag";
 
 export function DecisionQuestionsSection({
   judgeConfig,
@@ -18,6 +19,7 @@ export function DecisionQuestionsSection({
   judgeConfig: EvalJudgeConfig | undefined;
   onChange: (next: EvalJudgeConfig) => void;
 }) {
+  const libraryEnabled = useEvaluatorLibraryEnabled();
   const [editingId, setEditingId] = useState<string | null>(null);
   const questions = judgeConfig?.rubricChecks?.questions ?? [];
   const authored = questions.filter((question) => !question.evaluator);
@@ -25,7 +27,7 @@ export function DecisionQuestionsSection({
     onChange(withRubricChecks(judgeConfig, { questions }));
     setEditingId(null);
   };
-  if (authored.length === 0) return null;
+  if (!libraryEnabled || authored.length === 0) return null;
   return (
     <section
       aria-label="Decision questions"
